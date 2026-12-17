@@ -23,7 +23,7 @@ def test_zero_rate():
 def test_one_month_with_interest():
     """Контрольный расчёт задания: 100000 / 12% / 1 мес."""
     payment, total, overpay = mortgage(100_000, 12, 1)
-    assert payment == 100_000
+    assert payment == 101_000
     assert total == 101_000
     assert overpay == 1_000
 
