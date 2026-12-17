@@ -1,0 +1,189 @@
+================================================================================
+ПРАКТИЧЕСКАЯ №3 — КОМАНДЫ ДЛЯ ПОШАГОВОЙ СДАЧИ (GitHub Actions + ипотека)
+Репозиторий: https://github.com/sklizeG/tech
+Приложение:  http://127.0.0.1:8080
+Actions:     https://github.com/sklizeG/tech/actions
+================================================================================
+
+ПАПКА ПРОЕКТА (PowerShell):
+  cd "D:\Технологии внедрения\praktika 3\tech-github"
+
+
+--------------------------------------------------------------------------------
+0. ПОДГОТОВКА (перед защитой, 1 раз проверить)
+--------------------------------------------------------------------------------
+
+# Runner жив?
+# Браузер: GitHub → Settings → Actions → Runners → pr3-product-wsl = Online
+
+# Разбудить WSL и поднять runner (если Offline):
+wsl -d Ubuntu -u root -- systemctl start actions.runner.sklizeG-tech.pr3-product-wsl.service
+wsl -d Ubuntu -u root -- systemctl is-active actions.runner.sklizeG-tech.pr3-product-wsl.service
+
+# (опционально) не дать WSL уснуть — оставьте окно открытым:
+wsl -d Ubuntu
+
+# Текущая версия на продукте:
+curl http://127.0.0.1:8080/health
+
+# Сайт открывается:
+start http://127.0.0.1:8080
+
+
+================================================================================
+СЦЕНАРИЙ A. Демонстрация калькулятора
+================================================================================
+
+1) Откройте в браузере: http://127.0.0.1:8080
+2) Введите: сумма 100000, ставка 12, срок 1
+3) Нажмите «Рассчитать»
+4) Покажите: платёж 101000, переплата 1000, внизу «Версия ...»
+
+Проверка health:
+curl http://127.0.0.1:8080/health
+
+
+================================================================================
+СЦЕНАРИЙ B. Тесты отдельно (без деплоя)
+================================================================================
+
+Вариант 1 — вручную в GitHub:
+  Actions → Tests → Run workflow → Run workflow
+
+Вариант 2 — локально (быстро показать pytest):
+cd "D:\Технологии внедрения\praktika 3\tech-github\mortgage_ci"
+python -m pip install -r requirements-ci.txt
+python -m pytest -v
+python -m flake8 .
+
+Покажите в Actions job Pytest: строка «9 passed».
+
+
+================================================================================
+СЦЕНАРИЙ C. Успешный деплой после push
+================================================================================
+
+# 1. Запомните СТАРУЮ версию:
+curl http://127.0.0.1:8080/health
+
+# 2. Маленькое изменение (чтобы был новый коммит):
+cd "D:\Технологии внедрения\praktika 3\tech-github"
+notepad mortgage_ci\README.md
+# добавьте в конец строку, например:  demo deploy OK
+
+# 3. Отправка на GitHub:
+git add mortgage_ci/README.md
+git commit -m "chore: demo successful deploy"
+git push origin main
+
+# 4. В браузере покажите:
+#    Actions → Tests  = success (lint + 9 passed)
+#    Actions → Deploy = success (Deployed ...)
+
+# 5. Новая версия на продукте (SHA изменился):
+curl http://127.0.0.1:8080/health
+start http://127.0.0.1:8080
+
+
+================================================================================
+СЦЕНАРИЙ D. Специально ломаем тест — деплой НЕ должен пройти
+================================================================================
+
+# 1. Запомните версию ДО ошибки (должна остаться такой же после failed Tests):
+curl http://127.0.0.1:8080/health
+
+# 2. Сломайте контроль в тесте:
+cd "D:\Технологии внедрения\praktika 3\tech-github"
+notepad mortgage_ci\test_mortgage.py
+
+# В функции test_one_month_with_interest ЗАМЕНИТЕ:
+#   assert payment == 101_000
+# НА:
+#   assert payment == 100_000
+
+# 3. Push:
+git add mortgage_ci/test_mortgage.py
+git commit -m "test: break expected payment to block deploy"
+git push origin main
+
+# 4. Покажите в Actions:
+#    Tests = failed
+#    в логе Pytest:  assert 101000.0 == 100000
+#    Deploy НЕ выкатывает (skipped / не стартует с success)
+
+# 5. Версия на продукте НЕ изменилась:
+curl http://127.0.0.1:8080/health
+
+
+================================================================================
+СЦЕНАРИЙ E. Чиним тест и снова успешный деплой
+================================================================================
+
+# 1. Верните правильный assert:
+#   assert payment == 101_000
+
+cd "D:\Технологии внедрения\praktika 3\tech-github"
+notepad mortgage_ci\test_mortgage.py
+
+git add mortgage_ci/test_mortgage.py
+git commit -m "fix: restore control assertion"
+git push origin main
+
+# 2. Actions: Tests success → Deploy success
+# 3. Версия обновилась:
+curl http://127.0.0.1:8080/health
+
+
+================================================================================
+СЦЕНАРИЙ F. Деплой отдельно (кнопка)
+================================================================================
+
+Браузер: Actions → Deploy → Run workflow → Run workflow
+
+# После успеха:
+curl http://127.0.0.1:8080/health
+
+
+================================================================================
+ЕСЛИ ЧТО-ТО СЛОМАЛОСЬ
+================================================================================
+
+# Runner offline:
+wsl -d Ubuntu -u root -- systemctl start actions.runner.sklizeG-tech.pr3-product-wsl.service
+wsl -d Ubuntu -u root -- systemctl status actions.runner.sklizeG-tech.pr3-product-wsl.service --no-pager
+
+# Приложение не отвечает:
+wsl -d Ubuntu -u root -- systemctl restart pr3-mortgage
+wsl -d Ubuntu -u root -- systemctl is-active pr3-mortgage
+curl http://127.0.0.1:8080/health
+
+# Логи runner:
+wsl -d Ubuntu -u root -- journalctl -u actions.runner.sklizeG-tech.pr3-product-wsl.service -n 30 --no-pager
+
+# Статус git:
+cd "D:\Технологии внедрения\praktika 3\tech-github"
+git status
+git log -3 --oneline
+
+
+================================================================================
+ЧТО ГОВОРИТЬ ПРЕПОДАВАТЕЛЮ (1 минута)
+================================================================================
+
+1. Код пишу локально, push в GitHub (не GitLab).
+2. Workflow Tests отдельно: flake8 + pytest на ubuntu-latest.
+3. Workflow Deploy отдельно: self-hosted runner на Linux-продукте.
+4. Деплой только если Tests = success (ошибка в тесте → продукт не обновляется).
+5. Контрольный расчёт: 100000 / 12% / 1 мес → 101000, переплата 1000.
+
+
+================================================================================
+ССЫЛКИ
+================================================================================
+
+Репозиторий:     https://github.com/sklizeG/tech
+Разбор:          https://github.com/sklizeG/tech/blob/main/docs/PRAKTIKA3_GITHUB_CICD.md
+Гайд проверки:   https://github.com/sklizeG/tech/blob/main/docs/GAYD_PROVERKA.md
+Workflow Tests:  https://github.com/sklizeG/tech/blob/main/.github/workflows/test.yml
+Workflow Deploy: https://github.com/sklizeG/tech/blob/main/.github/workflows/deploy.yml
+================================================================================
