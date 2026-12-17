@@ -1,0 +1,69 @@
+# ============================================================
+# WORKFLOW 1 из 2: только проверка кода (линтер + тесты)
+# Запускается ОТДЕЛЬНО от деплоя.
+# ============================================================
+name: Tests
+
+on:
+  # Автоматически при каждом push в main (если меняли калькулятор)
+  push:
+    branches: [main]
+    paths:
+      - "mortgage_ci/**"
+      - ".github/workflows/test.yml"
+
+  # Автоматически на Pull Request
+  pull_request:
+    paths:
+      - "mortgage_ci/**"
+
+  # Вручную: Actions → Tests → Run workflow
+  # (можно показать тесты без деплоя)
+  workflow_dispatch:
+
+jobs:
+  # ---------- Job 1: линтер (осложнённая версия задания) ----------
+  lint:
+    name: Linter (flake8)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mortgage_ci
+
+    steps:
+      - name: Скачать код из GitHub
+        uses: actions/checkout@v4
+
+      - name: Поставить Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Установить flake8
+        run: pip install flake8==7.1.2
+
+      - name: Проверить стиль кода
+        run: flake8 .
+
+  # ---------- Job 2: pytest (осмысленные тесты) ----------
+  test:
+    name: Pytest
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mortgage_ci
+
+    steps:
+      - name: Скачать код из GitHub
+        uses: actions/checkout@v4
+
+      - name: Поставить Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Установить зависимости для тестов
+        run: pip install -r requirements-ci.txt
+
+      - name: Запустить pytest
+        run: pytest -v

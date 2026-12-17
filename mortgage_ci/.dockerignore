@@ -1,0 +1,12 @@
+.venv
+.venv-ci
+.git
+__pycache__
+.pytest_cache
+*.pyc
+.flake8
+test_mortgage.py
+requirements-ci.txt
+README.md
+deploy.sh
+Dockerfile

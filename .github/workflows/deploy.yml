@@ -1,0 +1,48 @@
+# ============================================================
+# WORKFLOW 2 из 2: только деплой на продуктовый сервер
+# Запускается ОТДЕЛЬНО от тестов (другой файл!).
+#
+# Когда стартует:
+#   1) вручную (Actions → Deploy → Run workflow)
+#   2) автоматически ПОСЛЕ успешного workflow «Tests» на main
+# ============================================================
+name: Deploy
+
+on:
+  # Ручной запуск только деплоя (удобно для демонстрации)
+  workflow_dispatch:
+
+  # Автоматический деплой: ждём, пока «Tests» успешно закончится
+  workflow_run:
+    workflows: ["Tests"]
+    types: [completed]
+    branches: [main]
+
+jobs:
+  # Сборка Docker-образа + выкладка на Linux (self-hosted runner)
+  deploy:
+    name: Docker build + product deploy
+    # Не деплоим, если тесты упали (для авто-запуска через workflow_run)
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push')
+
+    # ВАЖНО: runner стоит на продуктовой Linux-ВМ (WSL/Ubuntu)
+    # Метка pr3-product задаётся при регистрации runner
+    runs-on: [self-hosted, pr3-product]
+
+    defaults:
+      run:
+        working-directory: mortgage_ci
+        shell: bash
+
+    steps:
+      - name: Скачать нужный коммит
+        uses: actions/checkout@v4
+        with:
+          # Для workflow_run берём SHA того прогона Tests, который только что прошёл
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Собрать образ и запустить контейнер
+        run: bash deploy.sh

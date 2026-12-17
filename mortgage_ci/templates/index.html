@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Калькулятор ипотеки</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #4ade80;
+      --err: #f87171;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(ellipse at top, #1e3a5f 0%, transparent 55%),
+        linear-gradient(160deg, #0f172a, #020617 70%);
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+    main {
+      width: min(440px, 100%);
+      background: color-mix(in srgb, var(--card) 92%, transparent);
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 28px 24px 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 1.45rem;
+      font-weight: 650;
+    }
+    .sub {
+      margin: 0 0 22px;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+    label {
+      display: block;
+      margin: 0 0 6px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    input {
+      width: 100%;
+      margin-bottom: 14px;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid #475569;
+      background: #0b1220;
+      color: var(--text);
+      font-size: 1rem;
+    }
+    input:focus {
+      outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent);
+      border-color: var(--accent);
+    }
+    button {
+      width: 100%;
+      margin-top: 6px;
+      padding: 12px;
+      border: 0;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #0ea5e9, #2563eb);
+      color: white;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { filter: brightness(1.08); }
+    .error {
+      margin-top: 14px;
+      color: var(--err);
+      font-size: 0.92rem;
+    }
+    .result {
+      margin-top: 18px;
+      padding: 14px;
+      border-radius: 12px;
+      background: #0b1220;
+      border: 1px solid #334155;
+    }
+    .result dt {
+      color: var(--muted);
+      font-size: 0.82rem;
+      margin-top: 8px;
+    }
+    .result dd {
+      margin: 2px 0 0;
+      font-size: 1.15rem;
+      font-weight: 650;
+      color: var(--ok);
+    }
+    footer {
+      margin-top: 18px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Калькулятор ипотеки</h1>
+    <p class="sub">Аннуитетный платёж · Практическая работа №3</p>
+
+    <form method="post" action="/">
+      <label for="principal">Сумма кредита, ₽</label>
+      <input id="principal" name="principal" type="text" required value="{{ form.principal }}">
+
+      <label for="rate">Ставка, % годовых</label>
+      <input id="rate" name="rate" type="text" required value="{{ form.rate }}">
+
+      <label for="months">Срок, месяцев</label>
+      <input id="months" name="months" type="text" required value="{{ form.months }}">
+
+      <button type="submit">Рассчитать</button>
+    </form>
+
+    {% if error %}
+      <p class="error">{{ error }}</p>
+    {% endif %}
+
+    {% if result %}
+      <dl class="result">
+        <dt>Ежемесячный платёж</dt>
+        <dd>{{ "%.2f"|format(result.payment) }} ₽</dd>
+        <dt>Всего к выплате</dt>
+        <dd>{{ "%.2f"|format(result.total) }} ₽</dd>
+        <dt>Переплата</dt>
+        <dd>{{ "%.2f"|format(result.overpay) }} ₽</dd>
+      </dl>
+    {% endif %}
+
+    <footer>Версия {{ version }}</footer>
+  </main>
+</body>
+</html>
