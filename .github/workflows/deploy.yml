@@ -29,8 +29,7 @@ jobs:
        github.event.workflow_run.event == 'push')
 
     # ВАЖНО: runner стоит на продуктовой Linux-ВМ (WSL/Ubuntu)
-    # Метка pr3-product задаётся при регистрации runner
-    runs-on: [self-hosted, pr3-product]
+    runs-on: self-hosted
 
     defaults:
       run:
